@@ -77,6 +77,7 @@ pub fn run() {
             commands::import_backup,
             commands::generate_password,
             commands::change_master_password,
+            commands::set_startup_enabled,
             commands::copy_secret_to_clipboard,
         ])
         .run(tauri::generate_context!())

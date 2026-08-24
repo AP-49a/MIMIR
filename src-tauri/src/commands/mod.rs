@@ -47,6 +47,7 @@ pub struct CreateVaultRequest {
 #[serde(rename_all = "camelCase")]
 pub struct UnlockVaultRequest {
     master_password: String,
+    vault_path: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -67,6 +68,12 @@ pub struct ImportBackupRequest {
 pub struct ChangeMasterPasswordRequest {
     current_password: String,
     new_password: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartupRequest {
+    enabled: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -97,12 +104,16 @@ pub fn vault_exists() -> CommandResult<bool> {
     Ok(vault::default_vault_path()?.exists())
 }
 
+fn resolve_vault_path(path: Option<String>) -> Result<PathBuf, VaultError> {
+    match path {
+        Some(path) if !path.trim().is_empty() => Ok(PathBuf::from(path)),
+        _ => vault::default_vault_path(),
+    }
+}
+
 #[tauri::command]
 pub fn create_vault(state: State<AppState>, request: CreateVaultRequest) -> CommandResult<VaultData> {
-    let path = match request.vault_path {
-        Some(path) if !path.trim().is_empty() => PathBuf::from(path),
-        _ => vault::default_vault_path()?,
-    };
+    let path = resolve_vault_path(request.vault_path)?;
     let data = vault::empty_vault(request.now);
     let session = vault::create_vault(path, &request.master_password, &data)?;
     *state.session.lock().map_err(|_| VaultError::Locked)? = Some(session);
@@ -111,7 +122,7 @@ pub fn create_vault(state: State<AppState>, request: CreateVaultRequest) -> Comm
 
 #[tauri::command]
 pub fn unlock_vault(state: State<AppState>, request: UnlockVaultRequest) -> CommandResult<VaultData> {
-    let path = vault::default_vault_path()?;
+    let path = resolve_vault_path(request.vault_path)?;
     let (session, data) = vault::unlock(path, &request.master_password)?;
     *state.session.lock().map_err(|_| VaultError::Locked)? = Some(session);
     Ok(data)
@@ -120,6 +131,15 @@ pub fn unlock_vault(state: State<AppState>, request: UnlockVaultRequest) -> Comm
 #[tauri::command]
 pub fn lock_vault(state: State<AppState>) -> CommandResult<()> {
     *state.session.lock().map_err(|_| VaultError::Locked)? = None;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_startup_enabled(_state: State<AppState>, request: StartupRequest) -> CommandResult<()> {
+    #[cfg(windows)]
+    {
+        set_windows_startup(request.enabled).map_err(|message| CommandError { message })?;
+    }
     Ok(())
 }
 
@@ -236,6 +256,29 @@ fn random_index(max: usize) -> usize {
     OsRng.gen_range(0..max)
 }
 
+#[cfg(windows)]
+fn set_windows_startup(enabled: bool) -> Result<(), String> {
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE};
+    use winreg::RegKey;
+
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let run_key = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey_with_flags(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", KEY_READ | KEY_WRITE)
+        .map_err(|error| error.to_string())?;
+
+    if enabled {
+        let command = build_startup_command(&exe);
+        run_key.set_value("MIMIR", &command).map_err(|error| error.to_string())?;
+    } else {
+        let _ = run_key.delete_value("MIMIR");
+    }
+    Ok(())
+}
+
+fn build_startup_command(exe: &std::path::Path) -> String {
+    format!("\"{}\"", exe.display())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,5 +300,30 @@ mod tests {
         assert!(password.chars().any(|c| c.is_ascii_digit()));
         assert!(password.chars().any(|c| "!@#$%^&*()-_=+[]{};:,.?".contains(c)));
         assert!(!password.chars().any(|c| "0O1Il".contains(c)));
+    }
+
+    #[test]
+    fn resolve_vault_path_prefers_explicit_custom_path() {
+        let custom = std::env::temp_dir().join("mimir-custom.vault");
+        let resolved = resolve_vault_path(Some(custom.to_string_lossy().to_string())).unwrap();
+        assert_eq!(resolved, custom);
+    }
+
+    #[test]
+    fn resolve_vault_path_falls_back_to_default_when_empty() {
+        let default = vault::default_vault_path().unwrap();
+        let resolved = resolve_vault_path(None).unwrap();
+        assert_eq!(resolved, default);
+        let resolved = resolve_vault_path(Some("   ".to_string())).unwrap();
+        assert_eq!(resolved, default);
+    }
+
+    #[test]
+    fn startup_command_wraps_executable_path_in_quotes() {
+        let exe = std::env::current_exe().unwrap();
+        let command = build_startup_command(&exe);
+        assert!(command.starts_with('"'));
+        assert!(command.ends_with('"'));
+        assert!(command.contains(exe.file_name().unwrap().to_string_lossy().as_ref()));
     }
 }
