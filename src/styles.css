@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #090a0f;
+  color: #f5f7fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 980px;
+  min-height: 720px;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.field {
+  @apply w-full rounded-md border border-line bg-black/25 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-accent;
+}
+
+.btn {
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-panel2 px-3 text-sm font-medium text-slate-100 transition hover:border-accent/70 hover:bg-[#1b2133] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-primary {
+  @apply border-accent/70 bg-accent px-4 text-sm font-semibold text-white hover:bg-[#6d7df8];
+}
+
+.btn-danger {
+  @apply border-red-500/40 bg-red-500/10 text-red-100 hover:border-red-400/70 hover:bg-red-500/20;
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+work-npm-cache
+src-tauri/target
+*.log
+*.vault
+*.mimir
+*.tmp
