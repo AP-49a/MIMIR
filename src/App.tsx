@@ -347,7 +347,7 @@ export default function App() {
       <header className="flex h-16 items-center gap-4 border-b border-pane-border bg-surface-container-lowest px-5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-pane-border bg-surface-container text-primary">
-            <Shield size={20} />
+            <MimirLogo size={28} />
           </div>
           <div>
             <div className="text-lg font-semibold tracking-[0.12em]">MIMIR</div>
@@ -357,8 +357,8 @@ export default function App() {
 
         <div className="ml-auto flex items-center gap-3">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
-            <input ref={searchRef} className="field h-10 w-80 pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" />
+            <Search className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
+            <input ref={searchRef} className="field h-10 w-80 pr-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" />
           </div>
           <button className="btn" onClick={lock}>
             <Lock size={16} /> Lock
@@ -523,7 +523,7 @@ function AuthScreen(props: {
       <main className="relative z-10 flex w-full max-w-md flex-col items-center px-6">
         <div className="mb-8 flex flex-col items-center gap-4">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-pane-border bg-surface-container text-primary shadow-panel">
-            <Shield className="h-8 w-8" />
+            <MimirLogo size={64} />
           </div>
           <div className="text-center">
             <div className="text-3xl font-semibold tracking-[0.12em]">MIMIR</div>
@@ -536,9 +536,8 @@ function AuthScreen(props: {
             <div className="space-y-2">
               <label className="text-[11px] uppercase tracking-[0.18em] text-on-surface-variant">Master Password</label>
               <div className="relative">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
                 <input
-                  className="field h-12 pl-10 pr-10"
+                  className="field h-12 pr-10"
                   value={props.hasVault ? props.unlockPassword : props.setupPassword}
                   type={showPassword ? "text" : "password"}
                   onChange={(e) => (props.hasVault ? props.setUnlockPassword(e.target.value) : props.setSetupPassword(e.target.value))}
@@ -582,6 +581,19 @@ function AuthScreen(props: {
         </div>
       </main>
     </div>
+  );
+}
+
+function MimirLogo({ size = 32, className = "" }: { size?: number; className?: string }) {
+  return (
+    <img
+      src="/mimir-logo.png"
+      alt="MIMIR logo"
+      width={size}
+      height={size}
+      className={className}
+      style={{ display: "block", objectFit: "contain" }}
+    />
   );
 }
 
@@ -647,7 +659,7 @@ function CredentialDetail(props: {
         />
         <DetailRow
           label="Password"
-          value={props.revealed ? props.item.password || "No password set" : "••••••••••••••••"}
+          value={props.revealed ? props.item.password || "No password set" : "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½"}
           action={
             <>
               <button className="btn" onClick={props.revealed ? props.onHide : props.onReveal}>
